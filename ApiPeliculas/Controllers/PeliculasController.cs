@@ -85,6 +85,34 @@ namespace ApiPeliculas.Controllers
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public IActionResult ActualizarPelicula(int id, [FromBody] PeliculaDto peliculaDto)
         {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            if (peliculaDto == null || peliculaDto.Id != id) {
+                return BadRequest();
+            }
+
+            if (!_repositorio.ExistePelicula(id))
+            {
+                return NotFound($"No se encontró la pelicula con ID {id}");
+            }
+
+            if (_repositorio.ExistePeliculaUpdate(peliculaDto.Nombre, id))
+            {
+                ModelState.AddModelError("Error", $"No es posible actualizar la pelicula {id}, ya existe una pelicula con el nombre {categoria.Nombre}");
+                return BadRequest(ModelState);
+            }
+
+            var pelicula = _mapper.Map<Pelicula>(peliculaDto);
+            if (!_repositorio.ActualizarPelicula(pelicula))
+            {
+                ModelState.AddModelError("Error", $"Algo salió mal guardando la pelicula {peliculaDto.Nombre}");
+                return StatusCode(StatusCodes.Status500InternalServerError, ModelState);
+            }
+
+            return NoContent();
 
         }
 
